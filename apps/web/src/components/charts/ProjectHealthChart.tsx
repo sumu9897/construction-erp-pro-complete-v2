@@ -1,0 +1,3 @@
+import {PieChart,Pie,Cell,ResponsiveContainer,Tooltip} from 'recharts';
+const colors=['#0f766e','#0284c7','#dc2626','#64748b'];
+export function ProjectHealthChart({running,completed,delayed,other}:{running:number;completed:number;delayed:number;other:number}){const data=[{name:'Running',value:running},{name:'Completed',value:completed},{name:'Delayed',value:delayed},{name:'Other',value:Math.max(0,other)}];return <div className="h-[220px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={58} outerRadius={82} paddingAngle={3}>{data.map((_,i)=><Cell key={i} fill={colors[i]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></div>}

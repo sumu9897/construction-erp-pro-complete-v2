@@ -1,0 +1,1 @@
+export function pick<T extends Record<string,unknown>>(source:T,keys:readonly string[]){return Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(source,k)).map(k=>[k,source[k]]));}

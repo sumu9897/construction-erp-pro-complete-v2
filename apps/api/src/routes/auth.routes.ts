@@ -1,0 +1,17 @@
+import {Router} from 'express';
+import {authenticate} from '../middlewares/auth.js';
+import {validate} from '../middlewares/validate.js';
+import {changePasswordSchema,forgotPasswordSchema,loginSchema,registerSchema,resetPasswordSchema} from '../validators/schemas.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+import {bootstrapDemoAdmin,changePassword,forgotPassword,login,logout,me,refresh,register,resetPassword,status} from '../controllers/auth.controller.js';
+export const authRouter=Router();
+authRouter.get('/status',asyncHandler(status));
+authRouter.post('/register',validate(registerSchema),asyncHandler(register));
+authRouter.post('/login',validate(loginSchema),asyncHandler(login));
+authRouter.post('/refresh',asyncHandler(refresh));
+authRouter.post('/forgot-password',validate(forgotPasswordSchema),asyncHandler(forgotPassword));
+authRouter.post('/reset-password',validate(resetPasswordSchema),asyncHandler(resetPassword));
+authRouter.post('/dev/bootstrap-admin',asyncHandler(bootstrapDemoAdmin));
+authRouter.get('/me',authenticate,asyncHandler(me));
+authRouter.post('/change-password',authenticate,validate(changePasswordSchema),asyncHandler(changePassword));
+authRouter.post('/logout',authenticate,asyncHandler(logout));

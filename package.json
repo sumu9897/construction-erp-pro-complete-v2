@@ -1,0 +1,23 @@
+{
+  "name": "construction-erp-pro",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @erp/shared && concurrently -n API,WEB -c auto \"npm run dev -w @erp/api\" \"npm run dev -w @erp/web\"",
+    "build": "npm run build -w @erp/shared && npm run build -w @erp/api && npm run build -w @erp/web",
+    "typecheck": "npm run build -w @erp/shared && npm run typecheck -w @erp/api && npm run typecheck -w @erp/web",
+    "test": "npm run build -w @erp/shared && npm run test -w @erp/shared && npm run test -w @erp/api",
+    "seed": "npm run build -w @erp/shared && npm run seed -w @erp/api",
+    "doctor": "npm run doctor -w @erp/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

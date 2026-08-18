@@ -1,0 +1,9 @@
+import express from 'express';import cors from 'cors';import helmet from 'helmet';import rateLimit from 'express-rate-limit';import cookieParser from 'cookie-parser';import morgan from 'morgan';
+import mongoose from 'mongoose';
+import {env,clientOrigins} from './config/env.js';import {authRouter} from './routes/auth.routes.js';import {clientRouter} from './routes/client.routes.js';import {projectRouter} from './routes/project.routes.js';import {actionRouter} from './routes/action.routes.js';import {masterRouter} from './routes/master.routes.js';import {dashboardRouter} from './routes/dashboard.routes.js';import {adminRouter} from './routes/admin.routes.js';import {errorHandler,notFound} from './middlewares/error.js';import {peopleRouter} from './routes/people.routes.js';import {documentRouter} from './routes/document.routes.js';
+export const app=express();app.set('trust proxy',1);app.use(helmet());
+const originAllowed=(origin:string|undefined)=>!origin||clientOrigins.includes(origin)||(env.NODE_ENV!=='production'&&(/^https?:\/\/localhost:\d+$/.test(origin)||origin.endsWith('.stackblitz.io')||origin.endsWith('.webcontainer.io')));
+app.use(cors({origin(origin,cb){cb(null,originAllowed(origin));},credentials:true}));
+app.use(rateLimit({windowMs:60_000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));app.use(express.json({limit:'4mb'}));app.use(cookieParser());if(env.NODE_ENV!=='test')app.use(morgan('dev'));
+app.get('/health',(_req,res)=>res.json({success:true,message:'Construction ERP API online',databaseConnected:mongoose.connection.readyState===1}));
+app.use('/api/auth',authRouter);app.use('/api/clients',clientRouter);app.use('/api/projects',projectRouter);app.use('/api',actionRouter);app.use('/api',masterRouter);app.use('/api',dashboardRouter);app.use('/api',adminRouter);app.use('/api',peopleRouter);app.use('/api',documentRouter);app.use(notFound);app.use(errorHandler);
