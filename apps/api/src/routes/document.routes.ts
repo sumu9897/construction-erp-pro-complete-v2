@@ -1,4 +1,9 @@
-import {Router} from 'express';import {authenticate,authorize,authorizeEntity,projectScope} from '../middlewares/auth.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as d from '../controllers/document.controller.js';import {Document} from '../models/Document.js';
+import {Router} from 'express';import {authenticate,authorize,authorizeEntity,projectScope} from '../middlewares/auth.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as d from '../controllers/document.controller.js';import {Document} from '../models/Document.js';import {WorkOrder} from '../models/WorkOrder.js';import * as wo from '../controllers/workorder.controller.js';
 export const documentRouter=Router();documentRouter.use(authenticate);
 documentRouter.get('/documents',authorize('document:read'),asyncHandler(d.listAllDocuments));documentRouter.get('/projects/:projectId/documents',projectScope,authorize('document:read'),asyncHandler(d.listProjectDocuments));documentRouter.post('/projects/:projectId/documents',projectScope,authorize('document:create'),asyncHandler(d.createProjectDocument));documentRouter.patch('/documents/:id',authorizeEntity('document:update',Document),asyncHandler(d.updateDocument));documentRouter.delete('/documents/:id',authorizeEntity('document:update',Document),asyncHandler(d.deleteDocument));
+
+documentRouter.get('/work-orders',authorize('document:read'),asyncHandler(wo.listWorkOrders));
+documentRouter.post('/projects/:projectId/work-orders',projectScope,authorize('document:create'),asyncHandler(wo.createWorkOrder));
+documentRouter.patch('/work-orders/:id',authorizeEntity('document:update',WorkOrder),asyncHandler(wo.updateWorkOrder));
+documentRouter.delete('/work-orders/:id',authorizeEntity('document:update',WorkOrder),asyncHandler(wo.deleteWorkOrder));
 documentRouter.get('/notifications',asyncHandler(d.listNotifications));documentRouter.post('/notifications/read-all',asyncHandler(d.markAllNotificationsRead));documentRouter.patch('/notifications/:id/read',asyncHandler(d.markNotificationRead));documentRouter.delete('/notifications/:id',asyncHandler(d.deleteNotification));

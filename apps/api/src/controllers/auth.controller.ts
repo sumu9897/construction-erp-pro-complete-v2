@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { User } from "../models/User.js";
+import { Notification } from "../models/Notification.js";
 import { env } from "../config/env.js";
 import { AppError, ok } from "../utils/api.js";
 import { audit } from "../services/audit.service.js";
@@ -24,6 +25,11 @@ const publicUser = (user: any) => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  accessStatus: user.accessStatus ?? "Approved",
+  profession: user.profession,
+  department: user.department,
+  phone: user.phone,
+  contribution: user.contribution,
   allProjects: user.allProjects,
   projectIds: user.projectIds ?? [],
   projectAssignments: user.projectAssignments ?? [],
@@ -59,9 +65,17 @@ export async function status(_req: Request, res: Response) {
 
 export async function login(req: Request, res: Response) {
   const email = normalizeEmail(req.body.email);
-  const user: any = await User.findOne({ email, isActive: true }).select(
+  const user: any = await User.findOne({ email }).select(
     "+passwordHash +refreshTokenHash +failedLoginAttempts +lockUntil",
   );
+  if (user && user.isActive === false)
+    throw new AppError(403, "This account has been deactivated. Contact an administrator.");
+  if (user && user.accessStatus === "Pending")
+    throw new AppError(403, "Your account is awaiting administrator approval.");
+  if (user && user.accessStatus === "Rejected")
+    throw new AppError(403, "Your access request was not approved. Contact an administrator.");
+  if (user && user.accessStatus === "Suspended")
+    throw new AppError(403, "Your account access is suspended. Contact an administrator.");
   if (user?.lockUntil && user.lockUntil > new Date())
     throw new AppError(
       429,
@@ -108,6 +122,7 @@ export async function refresh(req: Request, res: Response) {
   if (
     !user ||
     !user.isActive ||
+    (user.accessStatus && user.accessStatus !== "Approved") ||
     !user.refreshTokenHash ||
     !(await bcrypt.compare(token, user.refreshTokenHash))
   )
@@ -140,24 +155,72 @@ export async function logout(req: Request, res: Response) {
 }
 
 export async function register(req: Request, res: Response) {
-  const count = await User.countDocuments();
-  if (count > 0)
-    throw new AppError(403, "Public registration is disabled after bootstrap");
+  const email = normalizeEmail(req.body.email);
+  if (await User.exists({ email }))
+    throw new AppError(409, "An account already exists for this email address");
+
+  const existingUsers = await User.countDocuments();
+  const isInitialAdministrator = existingUsers === 0;
   const passwordHash = await bcrypt.hash(req.body.password, 12);
   const user = await User.create({
-    name: req.body.name,
-    email: normalizeEmail(req.body.email),
+    name: String(req.body.name).trim(),
+    email,
     passwordHash,
-    role: "Super Admin",
-    allProjects: true,
+    role: isInitialAdministrator ? "Super Admin" : "Viewer",
+    accessStatus: isInitialAdministrator ? "Approved" : "Pending",
+    profession: String(req.body.profession || "").trim(),
+    department: String(req.body.department || "").trim() || undefined,
+    phone: String(req.body.phone || "").trim() || undefined,
+    contribution: String(req.body.contribution || "").trim() || undefined,
+    allProjects: isInitialAdministrator,
+    isActive: true,
   });
-  return res
-    .status(201)
-    .json({
-      success: true,
-      message: "Initial administrator created",
-      data: publicUser(user),
-    });
+
+  await audit(req, {
+    action: isInitialAdministrator ? "BOOTSTRAP_ADMIN_REGISTER" : "ACCESS_REQUEST",
+    entityType: "User",
+    entityId: user._id,
+    after: {
+      name: user.name,
+      email: user.email,
+      profession: user.profession,
+      department: user.department,
+      accessStatus: user.accessStatus,
+    },
+  });
+
+  if (!isInitialAdministrator) {
+    const administrators = await User.find({
+      isActive: true,
+      role: { $in: ["Super Admin", "Admin"] },
+      $or: [{ accessStatus: "Approved" }, { accessStatus: { $exists: false } }],
+    }).select("_id").lean();
+    if (administrators.length) {
+      await Notification.insertMany(
+        administrators.map((administrator) => ({
+          userId: administrator._id,
+          category: "Access",
+          title: "New access request",
+          message: `${user.name} (${user.profession || "Applicant"}) requested ERP access.`,
+          entityType: "User",
+          entityId: user._id,
+        })),
+      );
+    }
+  }
+
+  return res.status(201).json({
+    success: true,
+    message: isInitialAdministrator
+      ? "Initial administrator account created"
+      : "Registration received. An administrator must approve your access before you can sign in.",
+    data: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      accessStatus: user.accessStatus,
+    },
+  });
 }
 
 export async function forgotPassword(req: Request, res: Response) {
@@ -248,6 +311,7 @@ export async function bootstrapDemoAdmin(req: Request, res: Response) {
         name: "System Administrator",
         passwordHash,
         role: "Super Admin",
+        accessStatus: "Approved",
         allProjects: true,
         isActive: true,
         failedLoginAttempts: 0,

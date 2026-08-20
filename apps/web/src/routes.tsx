@@ -8,6 +8,7 @@ import { LoadingPanel } from "./components/ui/State";
 import { AppLayout } from "./layouts/AppLayout";
 import { ProjectLayout } from "./layouts/ProjectLayout";
 import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { AccountSecurityPage } from "./pages/AccountSecurityPage";
@@ -43,6 +44,7 @@ import { PeopleRegistryPage } from "./pages/PeopleRegistryPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { DocumentsRegistryPage } from "./pages/DocumentsRegistryPage";
 import { ContractPage } from "./pages/project/ContractPage";
+import { WorkOrdersPage } from "./pages/WorkOrdersPage";
 import { SubcontractorBillsPage } from "./pages/project/SubcontractorBillsPage";
 function Protected({ children }: { children: React.ReactNode }) {
   const token = useSelector((s: RootState) => s.auth.accessToken);
@@ -65,6 +67,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
@@ -103,6 +106,7 @@ export function App() {
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="reports" element={<ProjectReportsPage />} />
           <Route path="contract" element={<ContractPage />} />
+          <Route path="work-orders" element={<WorkOrdersPage />} />
         </Route>
         <Route
           path="/invoices"
@@ -147,6 +151,7 @@ export function App() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/audit-logs" element={<AuditLogsPage />} />
         <Route path="/documents" element={<DocumentsRegistryPage />} />
+        <Route path="/work-orders" element={<WorkOrdersPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

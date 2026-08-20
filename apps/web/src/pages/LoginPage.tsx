@@ -43,10 +43,7 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<Form>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      email: "admin@abcconstruction.com",
-      password: "Admin@12345",
-    },
+    defaultValues: { email: "", password: "" },
   });
   if (token) return <Navigate to="/dashboard" replace />;
   const submit = async (values: Form) => {
@@ -98,9 +95,7 @@ export function LoginPage() {
                 ? "API is not reachable. Start the API server or configure VITE_API_URL."
                 : !s?.databaseConnected
                   ? "API is online, but MongoDB is disconnected. Configure MONGODB_URI; use MongoDB Atlas on StackBlitz."
-                  : !s.seedAdminExists
-                    ? "Database is connected but the demo admin is missing. Run npm run seed or repair the development account below."
-                    : "API, database and demo account are ready."}
+                  : "API and database are ready for secure access."}
           </div>
         </div>
         <form className="space-y-4" onSubmit={handleSubmit(submit)}>
@@ -165,6 +160,12 @@ export function LoginPage() {
             {isLoading ? "Signing in…" : "Sign in to ERP"}
           </Button>
         </form>
+        <div className="mt-5 border-t border-slate-100 pt-5 text-center">
+          <p className="text-xs text-slate-500">Need access to the ERP?</p>
+          <Link to="/register" className="mt-1 inline-flex text-sm font-semibold text-teal hover:underline">
+            Create an account request
+          </Link>
+        </div>
         {/* <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
           <strong className="text-slate-700">Development seed:</strong>{" "}
           admin@abcconstruction.com / Admin@12345

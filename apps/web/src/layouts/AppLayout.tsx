@@ -10,7 +10,7 @@ import {Button} from '../components/ui/Button';
 import {money} from '../utils/format';
 
 const nav=[
- ['Dashboard','/dashboard',LayoutDashboard],['Clients','/clients',Building2],['Projects','/projects',HardHat],['Invoices','/invoices',Receipt],['Payments','/payments',CircleDollarSign],['Expenses','/expenses',ClipboardList],['Materials','/materials',Boxes],['Warehouse','/warehouse',Warehouse],['Purchases','/purchases',Truck],['Suppliers','/suppliers',PackageSearch],['Employees','/employees',Users],['Subcontractors','/subcontractors',HardHat],['Reports','/reports',BarChart3],['Documents','/documents',FileText],['Users & Roles','/users',Users],['Audit Logs','/audit-logs',ShieldCheck],['Settings','/settings',Settings]
+ ['Dashboard','/dashboard',LayoutDashboard],['Clients','/clients',Building2],['Projects','/projects',HardHat],['Invoices','/invoices',Receipt],['Payments','/payments',CircleDollarSign],['Expenses','/expenses',ClipboardList],['Materials','/materials',Boxes],['Warehouse','/warehouse',Warehouse],['Purchases','/purchases',Truck],['Suppliers','/suppliers',PackageSearch],['Employees','/employees',Users],['Subcontractors','/subcontractors',HardHat],['Reports','/reports',BarChart3],['Work Orders','/work-orders',ClipboardList],['Documents','/documents',FileText],['Users & Roles','/users',Users],['Audit Logs','/audit-logs',ShieldCheck],['Settings','/settings',Settings]
 ] as const;
 
 export function AppLayout(){

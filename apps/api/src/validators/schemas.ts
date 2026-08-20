@@ -2,7 +2,7 @@ import { z } from 'zod';
 const id=z.string().regex(/^[a-f\d]{24}$/i,'Invalid id');
 const paging=z.object({page:z.coerce.number().int().positive().optional(),limit:z.coerce.number().int().positive().max(100).optional(),search:z.string().optional(),status:z.string().optional(),clientId:id.optional()});
 export const loginSchema=z.object({body:z.object({email:z.string().email(),password:z.string().min(8)}),params:z.object({}),query:z.object({})});
-export const registerSchema=z.object({body:z.object({name:z.string().min(2).max(120),email:z.string().email(),password:z.string().min(10).max(128)}),params:z.object({}),query:z.object({})});
+export const registerSchema=z.object({body:z.object({name:z.string().min(2).max(120),email:z.string().email(),password:z.string().min(10).max(128),profession:z.string().trim().min(2).max(120),department:z.string().trim().max(120).optional().or(z.literal('')),phone:z.string().trim().max(40).optional().or(z.literal('')),contribution:z.string().trim().max(500).optional().or(z.literal(''))}),params:z.object({}),query:z.object({})});
 export const forgotPasswordSchema=z.object({body:z.object({email:z.string().email()}),params:z.object({}),query:z.object({})});
 export const resetPasswordSchema=z.object({body:z.object({token:z.string().min(32),password:z.string().min(10).max(128)}),params:z.object({}),query:z.object({})});
 export const changePasswordSchema=z.object({body:z.object({currentPassword:z.string().min(8).max(128),newPassword:z.string().min(10).max(128)}).refine(v=>v.currentPassword!==v.newPassword,{message:'New password must be different from current password',path:['newPassword']}),params:z.object({}),query:z.object({})});

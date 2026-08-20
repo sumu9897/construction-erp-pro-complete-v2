@@ -24,9 +24,10 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       throw new AppError(401, "Authentication required");
     const payload = jwt.verify(raw.slice(7), env.JWT_ACCESS_SECRET) as any;
     const user: any = await User.findById(payload.sub)
-      .select("role allProjects projectIds projectAssignments isActive")
+      .select("role accessStatus allProjects projectIds projectAssignments isActive")
       .lean();
-    if (!user || !user.isActive) throw new AppError(401, "Invalid user");
+    if (!user || !user.isActive || (user.accessStatus && user.accessStatus !== "Approved"))
+      throw new AppError(401, "This account is not authorized for ERP access");
     req.user = {
       id: String(user._id),
       role: String(user.role),

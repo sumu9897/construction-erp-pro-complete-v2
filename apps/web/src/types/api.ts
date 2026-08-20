@@ -15,6 +15,11 @@ export interface User {
   name: string;
   email: string;
   role: string;
+  accessStatus?: "Pending" | "Approved" | "Rejected" | "Suspended";
+  profession?: string;
+  department?: string;
+  phone?: string;
+  contribution?: string;
   allProjects?: boolean;
   projectIds?: Array<string | Project>;
   projectAssignments?: ProjectAssignment[];

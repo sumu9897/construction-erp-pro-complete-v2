@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { User } from "../models/User.js";
+import { Notification } from "../models/Notification.js";
 import { Organization } from "../models/Organization.js";
 import { ActivityTemplate } from "../models/ActivityTemplate.js";
 import { Project } from "../models/Project.js";
@@ -8,6 +9,8 @@ import { AppError, ok, pageParams, stringParam } from "../utils/api.js";
 import { audit } from "../services/audit.service.js";
 import { pick } from "../utils/pick.js";
 import { ROLES } from "../constants/permissions.js";
+
+const ACCESS_STATUSES = ["Pending", "Approved", "Rejected", "Suspended"] as const;
 
 const normalizeAssignments = (value: any[]) =>
   Array.isArray(value)
@@ -55,6 +58,9 @@ export async function createUser(req: Request, res: Response) {
   const email = String(req.body.email).trim().toLowerCase();
   if (await User.exists({ email }))
     throw new AppError(409, "Email already exists");
+  if (!ROLES.includes(req.body.role)) throw new AppError(422, "Invalid organization role");
+  if (req.body.accessStatus && !ACCESS_STATUSES.includes(req.body.accessStatus))
+    throw new AppError(422, "Invalid access status");
   const assignments = normalizeAssignments(req.body.projectAssignments ?? []);
   const passwordHash = await bcrypt.hash(req.body.password, 12);
   const doc = await User.create({
@@ -62,6 +68,11 @@ export async function createUser(req: Request, res: Response) {
     email,
     passwordHash,
     role: req.body.role,
+    accessStatus: req.body.accessStatus ?? "Approved",
+    profession: req.body.profession,
+    department: req.body.department,
+    phone: req.body.phone,
+    contribution: req.body.contribution,
     allProjects: Boolean(req.body.allProjects),
     projectIds: assignments.map((a) => a.projectId),
     projectAssignments: assignments,
@@ -75,6 +86,11 @@ export async function createUser(req: Request, res: Response) {
       name: doc.name,
       email: doc.email,
       role: doc.role,
+      accessStatus: doc.accessStatus,
+      profession: doc.profession,
+      department: doc.department,
+      phone: doc.phone,
+      contribution: doc.contribution,
       allProjects: doc.allProjects,
       projectAssignments: doc.projectAssignments,
     },
@@ -88,10 +104,25 @@ export async function updateUser(req: Request, res: Response) {
     "+refreshTokenHash",
   );
   if (!doc) throw new AppError(404, "User not found");
+  if (req.body.role && !ROLES.includes(req.body.role))
+    throw new AppError(422, "Invalid organization role");
+  if (req.body.accessStatus && !ACCESS_STATUSES.includes(req.body.accessStatus))
+    throw new AppError(422, "Invalid access status");
+  const isSelf = String(doc._id) === req.user!.id;
+  if (isSelf && req.body.accessStatus && req.body.accessStatus !== "Approved")
+    throw new AppError(409, "You cannot restrict your own account access");
+  if (isSelf && req.body.isActive === false)
+    throw new AppError(409, "You cannot deactivate your own account");
+  const previousAccessStatus = doc.accessStatus ?? "Approved";
   const before = {
     name: doc.name,
     email: doc.email,
     role: doc.role,
+    accessStatus: doc.accessStatus,
+    profession: doc.profession,
+    department: doc.department,
+    phone: doc.phone,
+    contribution: doc.contribution,
     allProjects: doc.allProjects,
     projectAssignments: doc.projectAssignments,
     isActive: doc.isActive,
@@ -105,7 +136,18 @@ export async function updateUser(req: Request, res: Response) {
     }))
   )
     throw new AppError(409, "Email already exists");
-  for (const key of ["name", "email", "role", "allProjects", "isActive"])
+  for (const key of [
+    "name",
+    "email",
+    "role",
+    "accessStatus",
+    "profession",
+    "department",
+    "phone",
+    "contribution",
+    "allProjects",
+    "isActive",
+  ])
     if (key in req.body)
       doc[key] =
         key === "email"
@@ -131,11 +173,32 @@ export async function updateUser(req: Request, res: Response) {
       name: doc.name,
       email: doc.email,
       role: doc.role,
+      accessStatus: doc.accessStatus,
+      profession: doc.profession,
+      department: doc.department,
+      phone: doc.phone,
+      contribution: doc.contribution,
       allProjects: doc.allProjects,
       projectAssignments: doc.projectAssignments,
       isActive: doc.isActive,
     },
   });
+  if (req.body.accessStatus && req.body.accessStatus !== previousAccessStatus) {
+    const messages: Record<string, string> = {
+      Approved: `Your ERP access has been approved with the ${doc.role} role.`,
+      Rejected: "Your ERP access request was not approved. Contact an administrator if you need clarification.",
+      Suspended: "Your ERP access has been suspended. Contact an administrator for assistance.",
+      Pending: "Your ERP access is pending administrator review.",
+    };
+    await Notification.create({
+      userId: doc._id,
+      category: "Access",
+      title: `Account access: ${req.body.accessStatus}`,
+      message: messages[req.body.accessStatus],
+      entityType: "User",
+      entityId: doc._id,
+    });
+  }
   return ok(res, doc, "User updated");
 }
 export async function deleteUser(req: Request, res: Response) {
@@ -182,10 +245,15 @@ export async function getProjectTeam(req: Request, res: Response) {
   if (!project) throw new AppError(404, "Project not found");
   const users = await User.find({
     isActive: true,
-    $or: [
-      { allProjects: true },
-      { projectIds: project._id },
-      { "projectAssignments.projectId": project._id },
+    $and: [
+      { $or: [{ accessStatus: "Approved" }, { accessStatus: { $exists: false } }] },
+      {
+        $or: [
+          { allProjects: true },
+          { projectIds: project._id },
+          { "projectAssignments.projectId": project._id },
+        ],
+      },
     ],
   })
     .select("name email role allProjects projectIds projectAssignments")
@@ -211,6 +279,8 @@ export async function upsertProjectTeamMember(req: Request, res: Response) {
     User.findById(stringParam(req, "userId")),
   ]);
   if (!project || !user) throw new AppError(404, "Project or user not found");
+  if (user.accessStatus && user.accessStatus !== "Approved")
+    throw new AppError(409, "Approve the user account before assigning project access");
   const roles = Array.from(
     new Set(
       (req.body.roles ?? []).filter((r: string) => ROLES.includes(r as any)),

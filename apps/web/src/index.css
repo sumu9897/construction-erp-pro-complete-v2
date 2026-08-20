@@ -43,3 +43,48 @@ textarea {
     @apply mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-teal focus:ring-2 focus:ring-teal/10;
   }
 }
+
+/* Work Order / Quotation Builder */
+.workorder-module .wo-label,
+.workorder-module .wo-value,
+.workorder-module .wo-th,
+.workorder-module .wo-td {
+  border: 1px solid #64748b;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+.workorder-module .wo-label {
+  width: 90px;
+  font-weight: 700;
+  background: #f8fafc;
+}
+.workorder-module .wo-value {
+  min-width: 170px;
+}
+.workorder-module .wo-th {
+  text-align: center;
+  font-weight: 700;
+  background: #e2eef7;
+}
+.workorder-module .print-sheet {
+  font-family: Arial, "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+}
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: white !important; }
+  body * { visibility: hidden !important; }
+  .print-sheet, .print-sheet * { visibility: visible !important; }
+  .print-sheet {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 190mm !important;
+    max-width: none !important;
+    min-height: 277mm !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    box-shadow: none !important;
+    outline: none !important;
+    font-size: 10.5pt !important;
+  }
+}
